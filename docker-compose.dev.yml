@@ -1,0 +1,111 @@
+version: '3.8'
+
+services:
+  # Main FastAPI application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: order-intake-api-dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/workspace
+      - /workspace/.venv  # Exclude venv from mount
+      - /workspace/__pycache__  # Exclude pycache
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/order_intake_db
+      - APP_DEBUG=true
+      - APP_ENVIRONMENT=development
+      - APP_RELOAD=true
+      - LOG_LEVEL=DEBUG
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - order-intake-network
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+  # PostgreSQL database
+  db:
+    image: postgres:16-alpine
+    container_name: order-intake-db-dev
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: order_intake_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - order-intake-network
+    restart: unless-stopped
+
+  # Redis for caching and sessions
+  redis:
+    image: redis:7-alpine
+    container_name: order-intake-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - order-intake-network
+    restart: unless-stopped
+
+  # pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: order-intake-pgadmin-dev
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - db
+    networks:
+      - order-intake-network
+    restart: unless-stopped
+
+  # Mailhog for email testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: order-intake-mailhog-dev
+    ports:
+      - "1025:1025"  # SMTP server
+      - "8025:8025"  # Web UI
+    networks:
+      - order-intake-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+networks:
+  order-intake-network:
+    driver: bridge 

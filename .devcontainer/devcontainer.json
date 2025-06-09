@@ -1,0 +1,145 @@
+{
+  "name": "FastAPI Order Intake Development",
+  "dockerComposeFile": "../docker-compose.dev.yml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  
+  // Configure tool-specific properties
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Python extensions
+        "ms-python.python",
+        "ms-python.black-formatter",
+        "ms-python.isort",
+        "ms-python.mypy-type-checker",
+        "ms-python.pylint",
+        
+        // FastAPI and API development
+        "ms-python.flake8",
+        "charliermarsh.ruff",
+        "tamasfe.even-better-toml",
+        
+        // Database extensions
+        "ms-mssql.mssql",
+        "ckolkman.vscode-postgres",
+        
+        // Docker extensions
+        "ms-azuretools.vscode-docker",
+        
+        // Git extensions
+        "eamodio.gitlens",
+        
+        // General development
+        "ms-vscode.vscode-json",
+        "redhat.vscode-yaml",
+        "bradlc.vscode-tailwindcss",
+        "esbenp.prettier-vscode",
+        
+        // Testing
+        "ms-python.pytest",
+        
+        // REST client for API testing
+        "humao.rest-client",
+        
+        // Markdown
+        "yzhang.markdown-all-in-one",
+        
+        // Theme and UI
+        "pkief.material-icon-theme",
+        "github.github-vscode-theme"
+      ],
+      
+      "settings": {
+        // Python settings
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.linting.enabled": true,
+        "python.linting.pylintEnabled": false,
+        "python.linting.flake8Enabled": true,
+        "python.linting.mypyEnabled": true,
+        "python.formatting.provider": "black",
+        "python.formatting.blackArgs": ["--line-length=88"],
+        "python.sortImports.args": ["--profile", "black"],
+        "python.testing.pytestEnabled": true,
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestArgs": [
+          "tests"
+        ],
+        
+        // Editor settings
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+          "source.organizeImports": "explicit"
+        },
+        "editor.rulers": [88],
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        
+        // File associations
+        "files.associations": {
+          "*.env*": "dotenv",
+          "Dockerfile*": "dockerfile",
+          "docker-compose*.yml": "dockercompose",
+          "*.toml": "toml"
+        },
+        
+        // Terminal settings
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "/bin/bash"
+          }
+        }
+      }
+    }
+  },
+  
+  // Features to add to the dev container
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  
+  // Use 'forwardPorts' to make a list of ports inside the container available locally
+  "forwardPorts": [
+    8000,  // FastAPI app
+    5432,  // PostgreSQL
+    6379,  // Redis
+    5050,  // pgAdmin
+    8025   // Mailhog web UI
+  ],
+  
+  // Port attributes
+  "portsAttributes": {
+    "8000": {
+      "label": "FastAPI Application",
+      "onAutoForward": "notify"
+    },
+    "5432": {
+      "label": "PostgreSQL Database"
+    },
+    "6379": {
+      "label": "Redis Cache"
+    },
+    "5050": {
+      "label": "pgAdmin"
+    },
+    "8025": {
+      "label": "Mailhog Web UI"
+    }
+  },
+  
+  // Use 'postCreateCommand' to run commands after the container is created
+  "postCreateCommand": "uv pip install --system -e '.[dev,test]' && pre-commit install",
+  
+  // Use 'postStartCommand' to run commands after the container starts
+  "postStartCommand": "echo 'Development container is ready! 🚀'",
+  
+  // Comment out to connect as root instead. More info: https://aka.ms/vscode-remote/containers/non-root
+  "remoteUser": "developer",
+  
+  // Mount the parent directory to access docker socket if needed
+  "mounts": [
+    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+  ]
+} 
